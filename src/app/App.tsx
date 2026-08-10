@@ -1,30 +1,40 @@
+import { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AdminLayout } from '../layouts/AdminLayout';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { TimelinePage } from '../features/timeline/TimelinePage';
-import { PatronDiscussionsPage } from '../features/patron-discussions/PatronDiscussionsPage';
-import { PatronQuestionsPage } from '../features/patron-questions/PatronQuestionsPage';
-import { JointDecisionsPage } from '../features/joint-decisions/JointDecisionsPage';
-import { ManagerOperationsPage } from '../features/manager-operations/ManagerOperationsPage';
-import { ResponsibilitiesPage } from '../features/responsibilities/ResponsibilitiesPage';
-import { FinancePayrollPage } from '../features/payroll-compliance/FinancePayrollPage';
-import { IkWorkOrderPage } from '../features/holidays-leave/IkWorkOrderPage';
-import { ProcurementPage } from '../features/procurement/ProcurementPage';
+import { ALL_PAGE_ROUTES } from '../routes/lazyPages';
+
+/**
+ * Uygulama route ağacı.
+ *
+ * HİÇBİR özellik sayfası burada statik import edilmez. Mevcut 10 sayfa da,
+ * 11 kurumsal sayfa da, finans modülü detay sayfası da React.lazy ile tembel
+ * (lazy) yüklenir; kayıt defteri `routes/lazyPages.ts` dosyasındadır. Böylece
+ * giriş paketi küçük kalır ve ECharts yalnızca grafik render eden yollarda
+ * indirilir.
+ */
+function PageFallback() {
+  return (
+    <div className="page-loading" aria-live="polite">
+      Sayfa yükleniyor…
+    </div>
+  );
+}
 
 export function App() {
   return (
     <Routes>
       <Route element={<AdminLayout />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/timeline" element={<TimelinePage />} />
-        <Route path="/patron/konusulacaklar" element={<PatronDiscussionsPage />} />
-        <Route path="/patron/sorulacaklar" element={<PatronQuestionsPage />} />
-        <Route path="/patron/ortak-kararlar" element={<JointDecisionsPage />} />
-        <Route path="/yonetici-operasyonlari" element={<ManagerOperationsPage />} />
-        <Route path="/sorumluluk-matrisi" element={<ResponsibilitiesPage />} />
-        <Route path="/finans-bordro" element={<FinancePayrollPage />} />
-        <Route path="/ik-calisma-duzeni" element={<IkWorkOrderPage />} />
-        <Route path="/tedarik-dis-kaynak" element={<ProcurementPage />} />
+        {ALL_PAGE_ROUTES.map(({ path, Component }) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <Component />
+              </Suspense>
+            }
+          />
+        ))}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>

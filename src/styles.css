@@ -13,12 +13,22 @@ button{font-family:inherit;font-size:1rem;cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
 
 /* shell */
+/* Kabuğun AKIŞTA tam olarak iki çocuğu vardır: gezinme rayı ve `.main`.
+   Üçüncü bir akış çocuğu (eskiden ikinci bağımsız `nav.sidebar`) iki sütunlu
+   ızgarada 2. satıra düşer ve ana içeriği ilk ekranın dışına iterdi. */
 .shell{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
-.sidebar{background:var(--navy);color:#dbe6f1;position:sticky;top:0;height:100vh;overflow-y:auto;padding:14px 0}
+/* TEK gezinme rayı: iki nav landmark'ı burada alt alta akar ve rayın KENDİSİ
+   kaydırılır. Kaydırma tek kapta toplanır; landmark'lar ayrı ayrı 100vh
+   kaplasaydı ikincisi her zaman ilk ekranın altında kalırdı. */
+.nav-rail{display:flex;flex-direction:column;background:var(--navy);
+  position:sticky;top:0;height:100vh;overflow-y:auto;min-width:0}
+.sidebar{background:var(--navy);color:#dbe6f1;padding:14px 0;min-width:0}
 .sidebar .brand{font-weight:800;font-size:1.15rem;padding:6px 18px 14px;letter-spacing:.4px}
 .sidebar .brand .dot{color:var(--gold)}
 .sidebar .grp{font-size:.72rem;text-transform:uppercase;letter-spacing:1.4px;color:#7f9bb5;padding:14px 18px 6px}
-.sidebar a{display:flex;align-items:center;gap:10px;padding:10px 18px;color:#c4d4e4;font-size:.98rem;border-left:3px solid transparent}
+/* Dokunma hedefi: gezinme bağlantısının yüksekliği metnin satır yüksekliğine
+   bırakılamaz — 44px alt sınırı açıkça bildirilir. */
+.sidebar a{display:flex;align-items:center;gap:10px;padding:10px 18px;min-height:44px;color:#c4d4e4;font-size:.98rem;border-left:3px solid transparent}
 .sidebar a:hover{background:rgba(255,255,255,.07);color:#fff}
 .sidebar a.active{background:rgba(200,153,47,.16);border-left-color:var(--gold);color:#fff;font-weight:600}
 .sidebar a .cnt{margin-left:auto;background:rgba(255,255,255,.14);border-radius:999px;font-size:.78rem;padding:1px 8px}
@@ -27,7 +37,12 @@ button{font-family:inherit;font-size:1rem;cursor:pointer}
 .main{display:flex;flex-direction:column;min-width:0}
 .topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);
   display:flex;align-items:center;gap:14px;padding:10px 22px;min-height:56px}
-.topbar .menu{display:none;border:1px solid var(--line);background:var(--card);border-radius:8px;width:42px;height:42px;font-size:1.3rem}
+/* Çekmeceyi açan düğme dar ekranın TEK gezinme girişidir: 44x44 dokunma
+   hedefinin altına inemez. `.topbar` bir flex kabı olduğu için `width` tek
+   başına GARANTİ değildir — varsayılan `flex-shrink:1` onu yalnız bir başlangıç
+   boyutuna indirger ve `min-width:auto` içerik tabanına kadar ezer (canlı ölçüm
+   320px'te 32.296875px). Küçülme durdurulur ve sert taban bildirilir. */
+.topbar .menu{display:none;border:1px solid var(--line);background:var(--card);border-radius:8px;width:44px;height:44px;flex:0 0 44px;min-width:44px;font-size:1.3rem}
 .topbar .crumb{color:var(--muted);font-size:.95rem}
 .topbar .crumb b{color:var(--ink)}
 .topbar .spacer{flex:1}
@@ -66,6 +81,15 @@ button{font-family:inherit;font-size:1rem;cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--sh)}
 .card h2{margin-bottom:10px;font-size:1.05rem}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* Izgara öğesinde `min-width`in başlangıç değeri `auto`dur ve bu OTOMATİK EN
+   KÜÇÜK BOYUT kuralını açar: öğe, içeriğinin min-content genişliğinin altına
+   inemez. Başlıkları `white-space:nowrap` olan bir `table.data` taşıyan kart bu
+   yüzden 320px'lik izde 520.8px kalıyor ve sayfayı yatay olarak taşırıyordu
+   (ölçülen body scrollWidth 533). Taban yalnız öğenin KENDİSİNDE sıfırlanır:
+   `.tbl-wrap` üzerindeki `overflow-x:auto` sadece kendi kutusunu kaydırır,
+   `max-width` ise kaskadta `min-width`i yenemez. Kırpma YOK — geniş tablo kendi
+   kabında kaymaya devam eder. */
+.grid2>*{min-width:0}
 @media(max-width:1000px){.grid2{grid-template-columns:1fr}}
 .section-gap>*{margin-bottom:16px}
 
@@ -119,10 +143,204 @@ table.data td.actions{white-space:nowrap}
 .backdrop{display:none}
 @media(max-width:900px){
   .shell{grid-template-columns:1fr}
-  .sidebar{position:fixed;left:0;top:0;z-index:90;width:250px;transform:translateX(-100%);transition:transform .2s}
-  .sidebar.open{transform:none}
+  /* Dar ekranda ekran dışına alınan TEK çekmece rayın kendisidir. İki sidebar
+     ayrı ayrı `position:fixed;left:0` alsaydı aynı noktada üst üste biner ve
+     biri diğerini gizlerdi — canlı hatanın dar ekran ayağı buydu. */
+  .nav-rail{position:fixed;left:0;top:0;z-index:90;width:250px;height:100vh;
+    overflow-y:auto;transform:translateX(-100%);transition:transform .2s}
+  .nav-rail.open{transform:none}
   .topbar .menu{display:inline-flex;align-items:center;justify-content:center}
   .backdrop.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:85}
   .kpis{grid-template-columns:1fr 1fr}
 }
 @media(max-width:560px){ .kpis{grid-template-columns:1fr} .content{padding:14px} }
+
+/* ==========================================================================
+   KURUMSAL KONTROL DÜZLEMİ
+   Dokunma hedefi sözleşmesi: her etkileşim öğesi HER İKİ eksende en az 44px.
+   Taşma asla kırpılarak gizlenmez; geniş içerik kendi kabında kayar.
+   ========================================================================== */
+
+/* Kavram yardımı tetikleyicisi — 44x44 dokunma hedefi.
+   (Bu kural `.concept-help-wrap` / `.concept-help-panel` kurallarından ÖNCE
+   gelir; aksi hâlde daha uzun sınıf adı önce eşleşirdi.) */
+.concept-help{min-width:44px;min-height:44px;display:inline-flex;align-items:center;
+  justify-content:center;border:1px solid var(--line);background:var(--card);
+  border-radius:999px;font-weight:700;color:var(--navy);cursor:pointer;padding:0;line-height:1}
+.concept-help:hover{background:var(--bg)}
+.concept-help-wrap{position:relative;display:inline-flex;align-items:center;margin-inline-start:6px}
+.concept-help-panel{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:120;
+  width:min(320px,calc(100vw - 32px));max-width:calc(100vw - 24px);
+  max-height:60vh;overflow-y:auto;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:12px;
+  box-shadow:0 12px 30px rgba(14,39,64,.18)}
+.concept-help-dl{margin:0 0 10px}
+.concept-help-dl dt{font-weight:700;margin-top:8px}
+.concept-help-dl dd{margin:2px 0 0}
+
+/* Devre dışı düğme GÖRÜNÜR biçimde ayrışır: davranışı kapatmak yetmez. */
+.btn:disabled,.btn[disabled]{opacity:.55;cursor:not-allowed}
+
+/* Kurumsal kap ve ızgaralar — dar ekranda tek kolona iner, taşma yaratmaz. */
+.ent-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.ent-col,.ent-card,.ent-kv,.ent-disclosure{min-width:0}
+.ent-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ent-caption{caption-side:top;text-align:start;font-weight:700;padding:10px 12px}
+.ent-disclosure{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0}
+.ent-disclosure>summary{cursor:pointer;padding:12px;min-height:44px;font-weight:600;
+  display:flex;gap:10px;align-items:center;justify-content:space-between}
+.ent-disclosure-body{padding:0 12px 12px}
+.ent-sum-meta{color:var(--muted);font-weight:400;font-size:.9rem}
+.ent-kv{margin:0}
+.ent-kv-row{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0;border-bottom:1px dashed var(--line)}
+.ent-kv-row dt{font-weight:600;min-width:180px}
+.ent-kv-row dd{margin:0;min-width:0}
+.ent-prov,.ent-missing,.ent-upstream{margin:10px 0}
+/* İki gezinme landmark'ı artık rayda ALT ALTA akıyor: ayırıcı yan kenarda
+   değil, üst kenarda olmalı (yanda olsaydı hiçbir sınır görünmezdi). */
+.ent-sidebar{border-block-start:1px solid rgba(255,255,255,.14)}
+.ent-brand{font-size:.95rem}
+
+/* Satır içi eylemler (İncele / Düzenle / Sil). */
+.ent-rowactions{display:inline-flex;gap:8px;flex-wrap:wrap}
+/* Dokunma hedefi: yükseklik tek başına yetmez — dar ekranda düğme hâlâ
+   kaçırılacak kadar ince kalırdı; sözleşme her iki eksende de geçerlidir. */
+.ent-rowactions .btn{min-width:44px;min-height:44px}
+
+/* Alan bazlı kurumsal form. Tek kolon akışı 320px'te de taşmaz; geniş
+   ekranda alanlar yan yana akar ve her öğe kendi taban genişliğini SIFIRLAR
+   (`min-width:0`), aksi hâlde uzun etiketli bir alan ızgarayı iterdi. */
+.ent-form{display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.ent-form>*{min-width:0}
+
+/* Yönetişim kayıt yönetimi — iki ayrılmış bölüm (sekme). */
+.gov-page{min-width:0}
+/* Dokunma hedefi, DÜĞMELERLE sınırlı değildir. `.field input/select/textarea`
+   yalnızca dolgu (padding) bildiriyordu; dolgu bir TABAN DEĞİLDİR — yazı tipi
+   ya da satır yüksekliği küçüldüğünde denetim sessizce 44px'in altına iner
+   (seçim kutusu ölçülen 37px). Taban HER İKİ eksende açıkça bildirilir; onay
+   kutuları da dahildir, çünkü asıl dokunulan öğe onlardır.
+   Çok satırlı alanın DAHA BÜYÜK tabanı (96px) korunur: bu kural daha yüksek
+   özgüllükte olduğu için 44px yazılsaydı `.ent-asmtextarea` ezilir ve alan
+   kullanılamaz hâle gelirdi. Kırpma YOK — geniş içerik kendi kabında kayar. */
+.gov-page .ent-form .field input,
+.gov-page .ent-form .field select{min-width:44px;min-height:44px}
+.gov-page .ent-form .field textarea{min-width:44px;min-height:96px}
+.gov-tabs{display:flex;gap:8px;flex-wrap:wrap}
+/* Dokunma hedefi HER İKİ eksende: yalnız yükseklik verilseydi dar ekranda
+   sekme hâlâ kaçırılacak kadar ince kalırdı. */
+.gov-tab{min-width:44px;min-height:44px}
+.gov-tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* Seçili sekme rengi tek başına taşıyıcı değildir; kalınlık da ayrışır. */
+.gov-tab[aria-selected='true']{font-weight:800}
+
+/* Yıkıcı eylem GÖRÜNÜR biçimde ayrışır. */
+.btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.danger:hover{background:#a5322a}
+
+/* Varsayım formu — kullanıcı girdisi. */
+.ent-asmform{display:block;min-width:0}
+.ent-asminput{width:100%;min-height:44px;box-sizing:border-box;padding:8px 10px;
+  border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.ent-asmactions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.ent-asmactions .btn{min-width:44px;min-height:44px}
+/* Çok satırlı varsayım girdisi (ör. dönem/kategori tablosu). Kırpma YOK. */
+.ent-asmtextarea{min-height:96px;resize:vertical;font-family:inherit;line-height:1.45}
+/* Kapalı seçim alanı (ör. gelir senaryosu). Boyut/dokunma hedefi .ent-asminput'tan
+   gelir; tarayıcı <select> için kendi tipografisini dayattığından yazı tipi burada
+   AÇIKÇA devralınır — aksi hâlde seçim alanı, yanındaki metin girdilerinden farklı
+   bir yazı tipiyle görünürdü. Genişlik kuralı değişmez, kırpma eklenmez. */
+select.ent-asminput{font-family:inherit;font-size:inherit;line-height:1.4}
+
+/* Kullanıcı varsayımı modeli — kanonik veriden görsel olarak da ayrışır. */
+.ent-asmmodel{border-left:4px solid var(--gold)}
+
+/* Taslak harcama talebi formu: etiket/alan çiftleri. */
+.ent-draftgrid{display:grid;grid-template-columns:minmax(160px,auto) minmax(0,1fr);
+  gap:10px 14px;align-items:center;min-width:0}
+.ent-draftgrid label{font-size:.9rem;color:var(--muted)}
+.ent-checkline{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.ent-checkline input{min-width:20px;min-height:20px}
+
+/* Geçiş düğmesi + neden kullanılamadığı. Gerekçe düğmenin ALTINDA görünür kalır. */
+.ent-actionwrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ent-whynot{font-size:.82rem;line-height:1.35;max-width:34ch;white-space:normal}
+
+/* Modal onay yüzeyi. Sidebar (90), sidebar backdrop (85) ve overlay (80)
+   katmanlarının ÜSTÜNDE olmalıdır. */
+.modal-backdrop{position:fixed;inset:0;z-index:120;overflow-y:auto;
+  background:rgba(14,39,64,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-dialog{max-width:min(560px,calc(100% - 24px));max-height:calc(100vh - 48px);
+  overflow-y:auto;min-width:0}
+
+/* Koruma modu / veri durumu / kapsam uyarısı. */
+.plane-banner{background:#fff8e6;border:1px solid var(--gold);border-radius:10px;
+  padding:10px 12px;margin:0 0 14px;font-size:.9rem}
+.data-status{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.recovery{border:2px solid #b3261e;border-radius:12px;background:#fff5f5;padding:16px;margin:0 0 14px}
+.recovery-title{margin:0 0 8px;font-size:1.05rem}
+.recovery-list{margin:10px 0;padding-inline-start:20px}
+.recovery-item{margin-bottom:10px}
+.recovery-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;color:#7a1c16}
+.recovery-detail{margin-top:4px}
+.page-loading{padding:24px;color:var(--muted)}
+
+/* 320–400px: eylemler tek sütuna iner. Kırpma YOK — kaydırma var. */
+@media(max-width:400px){
+  .content{padding:12px}
+  .ent-grid{grid-template-columns:1fr}
+  .ent-kv-row{flex-direction:column}
+  .ent-kv-row dt{min-width:0}
+  .ent-asmactions{flex-direction:column;align-items:stretch}
+  .ent-asmactions .btn{width:100%}
+  .ent-draftgrid{grid-template-columns:1fr}
+  .ent-whynot{max-width:none}
+  .ent-rowactions{width:100%}
+  /* Alan bazlı form ve sekmeler tek sütuna iner. Kırpma YOK — kaydırma var. */
+  .ent-form{grid-template-columns:1fr}
+  .gov-tabs{flex-direction:column;align-items:stretch}
+  .gov-tab{width:100%}
+  .modal-dialog{max-width:100%}
+  .concept-help-panel{width:calc(100vw - 24px)}
+}
+
+/* ---------------------------------------------------------------------------
+   DAR EKRAN YATAY TAŞMA SÖZLEŞMESİ (320px)
+   ---------------------------------------------------------------------------
+   Ölçülen kusur: 320px izde 26 rotanın 9'u SAYFA GÖVDESİNİ yatay kaydırıyordu
+   (ör. /finans ve /model-kontrolleri 499px, /strateji/gercek-strateji 422px).
+   Üç ayrı kök neden vardı; üçü de "kırpma değil, sarma" ilkesiyle kapatılır.
+   Geniş tablolar KENDİ kabında (`.tbl-wrap`) kaymaya devam eder — bu kural
+   onlara dokunmaz.
+
+   1) `.src-badge` bir `inline-flex` kutudur ve varsayılan `min-width:auto`
+      yüzünden içeriğinin min-content genişliğinin altına inemez. Kaynak
+      künyeleri boşluksuz uzun jetonlar taşır (`tables/gelir_senaryosu__metrik_t1.json`)
+      ve kutu 486px'e kadar büyüyüp TÜM sütunu iterdi.
+   2) `.badge` bilerek `white-space:nowrap`tır — kısa durum rozetleri satır
+      ortasında bölünmemelidir. Ama aşamalı açılım BAŞLIĞINDAKİ meta rozeti
+      cümle uzunluğunda olabilir ("Hedef: Şub 2027 operasyonel başabaş"); orada
+      sarmama kuralı sayfayı taşırır. Kural yalnız o bağlamda gevşetilir.
+   3) `.ent-kv` satırlarındaki uzun, boşluksuz kaynak/anahtar jetonları
+      (`arsam.strategyFrameworkDecisions.v1 (canlı depo) · src/data/...`)
+      hiçbir sarma fırsatı bulamıyordu.
+
+   `overflow-wrap:anywhere` KIRPMAZ ve metni gizlemez; yalnızca zorunlu hâlde
+   jeton içinden sarma izni verir. `word-break:break-all` KULLANILMAZ — o,
+   sarma gerekmeyen yerde de kelimeleri bölerdi. */
+.src-badge{flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere}
+.ent-disclosure>summary{flex-wrap:wrap}
+.ent-sum-title{min-width:0;overflow-wrap:anywhere}
+.ent-sum-meta{min-width:0;overflow-wrap:anywhere}
+.ent-sum-meta .badge{white-space:normal}
+.ent-kv-row dt,.ent-kv-row dd{overflow-wrap:anywhere}
+.warnbox,.infobox,.ent-list li,.pagehead .desc{overflow-wrap:anywhere}
+
+/* 4) Filtre çubuğundaki `select`in taban genişliği EN UZUN SEÇENEĞİNDEN gelir
+      ("Yönetici — Yönetici"); esnek öğedeki `min-width:auto` bu tabanın altına
+      inmeyi engellediği için 320px izde çubuk 3px taşıyordu. Taban sıfırlanır
+      ve kontrol kabına sığar. VERİ KAYBI YOKTUR: açılır listede seçeneklerin
+      tam metni görünmeye devam eder, yalnız kapalı kontroldeki gösterim
+      tarayıcının kendi kuralıyla kısalır. */
+.filterbar label{min-width:0;max-width:100%}
+.filterbar select,.filterbar input{max-width:100%}
